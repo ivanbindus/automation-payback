@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Калькулятор окупаемости автоматизации и ИИ | Иван Биндус</title>
+  <meta name="description" content="Рассчитайте, сколько времени освободит автоматизация с учётом проверки ИИ, сколько останется после расходов и когда окупится запуск. Работает офлайн.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23b42b17'/%3E%3Cpath fill='white' d='M7 5h10a6 6 0 0 1 4 11 6 6 0 0 1-4 11H7zm5 4v5h5a2.5 2.5 0 0 0 0-5zm0 9v5h6a2.5 2.5 0 0 0 0-5z'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --paper:#fafafa; --ink:#161616; --muted:#535353; --rule:#cececa;
+      --red:#b42b17; --serif:"Piazzolla",Georgia,serif;
+      font: 16px/1.45 "Golos Text",Arial,sans-serif; color:var(--ink);
+      background:var(--paper); font-variant-numeric:tabular-nums;
+    }
+    * { box-sizing:border-box }
+    body { margin:0 auto; width:min(1120px, 100% - 80px) }
+    h1,h2,p,dl,dd,fieldset { margin:0 }
+    h1,h2 { text-wrap:balance }
+    a { color:inherit; text-underline-offset:4px }
+    a:hover { color:var(--red) }
+    :focus-visible { outline:3px solid var(--red); outline-offset:4px }
+    header,footer,.row,.std,.line,dl>div,.app-title { display:flex; justify-content:space-between; align-items:center; gap:16px }
+    header { min-height:76px; border-bottom:1px solid var(--ink) }
+    .brand { display:flex; align-items:center; gap:9px; letter-spacing:-.045em; font-weight:800; font-size:23px }
+    .edition,.label,legend { font-size:.76rem; letter-spacing:.085em; text-transform:uppercase; font-weight:700 }
+    .edition,.small,.note,footer,details p { color:var(--muted) }
+    .intro { padding:clamp(34px,5vw,68px) 0 38px }
+    h1 { font:500 clamp(2.6rem,6vw,4.95rem)/1.04 var(--serif); letter-spacing:-.055em }
+    h1 span,.label,legend>span { color:var(--red) }
+    .intro p { font-size:clamp(1rem,1.7vw,1.2rem); max-width:670px; margin-top:18px; color:var(--muted) }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(36px,6vw,88px); align-items:start }
+    .app-title { padding-top:19px; border-top:1px solid var(--ink) }
+    h2 { font-size:1.42rem; letter-spacing:-.035em; font-weight:600 }
+    button { font:inherit; font-size:.9rem; padding:8px 0; border:0; background:none; color:var(--red); text-decoration:underline; text-underline-offset:4px; cursor:pointer }
+    button:hover { color:var(--ink) }
+    fieldset { min-width:0; padding:0; border:0; margin-top:23px }
+    legend { padding:0 0 8px; width:100% }
+    legend span { margin-right:8px }
+    .row { min-height:61px; border-bottom:1px solid var(--rule); padding:8px 0 }
+    .row>label { line-height:1.25 }
+    .control { display:flex; align-items:baseline; gap:4px; width:154px; flex:none; background:white; padding:9px 10px; border:1px solid #aaa; border-radius:4px }
+    .control:focus-within { outline:2px solid var(--ink); outline-offset:1px }
+    .control:has([aria-invalid="true"]) { border-color:var(--red); background:#fff1ee }
+    input { min-width:0; width:100%; border:none; padding:0; outline:none!important; margin:0; text-align:right; background:none; font-family:inherit; font-weight:600; font-size:1rem; line-height:1.35; color:inherit; font-variant-numeric:tabular-nums }
+    .unit { font-size:.85rem; flex:none; color:var(--muted) }
+    .small,.note,footer,details p { font-size:.9rem; line-height:1.5 }
+    .small { margin-top:10px }
+    .error { display:block; color:var(--red); font-size:.85rem; font-weight:500; margin-top:5px }
+    .error:empty { display:none }
+    .estimate { position:sticky; top:18px; scroll-margin-top:20px; border-top:4px solid var(--red); background:white; padding:clamp(20px,3vw,35px); box-shadow:inset 0 0 0 1px #dededb; min-width:0 }
+    .value { display:block; margin:10px 0 8px; font:500 clamp(2.75rem,4.5vw,4.2rem)/1.06 var(--serif); letter-spacing:-.05em; overflow-wrap:anywhere }
+    .value.long { font-size:clamp(1.9rem,3.1vw,3rem) }
+    .note { max-width:42ch }
+    .compare { margin:26px 0 }
+    .line { margin-top:12px; font-size:.9rem; gap:5px }
+    .line b { font-weight:500; text-align:right }
+    .track { height:9px; background:#eee; margin-top:6px }
+    .track>div { background:#303030; height:100%; width:0 }
+    .track .after { background:var(--red) }
+    dl>div { padding:12px 0; border-top:1px solid var(--rule); align-items:baseline }
+    dt { color:var(--muted); font-size:.93rem }
+    dd { font-weight:600; text-align:right; overflow-wrap:anywhere; min-width:0 }
+    .total { border-top:1px solid var(--ink) }
+    .total dt,.total dd { color:var(--ink); font-weight:700 }
+    .total dd { font-size:1.19rem; letter-spacing:-.02em }
+    .explain { margin:32px 0 36px; border-top:1px solid var(--ink); border-bottom:1px solid var(--rule) }
+    summary { cursor:pointer; padding:19px 0; font-weight:600 }
+    details p { margin-bottom:14px; max-width:76ch }
+    footer { padding:0 0 32px; flex-wrap:wrap }
+    footer a { color:var(--ink) }
+    .mobile { display:none }
+    [hidden] { display:none!important }
+    noscript { display:block; padding-bottom:24px; font-weight:600; color:var(--red) }
+    @media (max-width:920px) {
+      body { width:calc(100% - 48px) }
+      .layout { gap:24px }
+      .control { width:135px }
+      .row { gap:8px }
+    }
+    @media (max-width:760px) {
+      body { width:min(540px, 100% - 36px) }
+      header { min-height:64px }
+      .edition { font-size:.66rem; letter-spacing:.06em; text-align:right }
+      .intro { padding:30px 0 24px }
+      h1 { font-size:clamp(2rem,8.8vw,3.1rem) }
+      .layout { display:block }
+      .estimate { margin-top:28px; position:static; scroll-margin-top:80px }
+      .mobile { display:flex; position:sticky; z-index:2; top:0; background:var(--ink); color:white; text-decoration:none; padding:12px 14px; margin-bottom:18px; align-items:center; justify-content:space-between; gap:8px; font-size:.9rem }
+      .mobile:hover { color:white }
+      .mobile b { max-width:65%; text-align:right; overflow-wrap:anywhere }
+      .app-title { border:0; padding-top:0 }
+      .inputs { scroll-margin-top:80px }
+      .row,.line,dl>div { font-size:.95rem }
+      input { scroll-margin-top:82px }
+      footer { display:grid; gap:10px }
+      .intro p { margin-top:12px }
+    }
+    @media (max-width:375px) {
+      h1 { font-size:8.35vw }
+      .row { font-size:.88rem }
+      .control { width:125px; padding-inline:7px }
+      .app-title { gap:6px }
+      .app-title h2 { font-size:1.21rem }
+      .estimate { padding:18px 15px }
+      .total dd { font-size:1rem }
+      button { font-size:.82rem }
+      .unit { font-size:.75rem }
+    }
+    @media print {
+      body { width:100% }
+      .mobile,button,footer,.explain { display:none }
+      .layout { display:grid; grid-template-columns:1fr 1fr; gap:22px }
+      h1 { font-size:32pt }
+      .intro { padding:20px 0 }
+      .estimate { position:static; padding:12px; margin:0 }
+      .row { min-height:46px }
+      .control { border:0 }
+      .estimate,.inputs { break-inside:avoid }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="28" height="30" viewBox="0 0 28 30" fill="none" aria-hidden="true">
+        <path d="M1 3h16a6 6 0 0 1 3 11.2A6.5 6.5 0 0 1 17 27H1z" fill="#b42b17"/>
+        <path d="M8 7h7a3 3 0 0 1 0 6H8zm0 10h8a3 3 0 1 1 0 6H8z" fill="#fafafa"/>
+      </svg>
+      Биндус
+    </div>
+    <span class="edition">Инструмент для бизнеса</span>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Окупится ли автоматизация<span>?</span></h1>
+      <p>Сравните время на одну задачу до и после внедрения ИИ. Учтите проверку результата, стоимость запуска и ежемесячные расходы.</p>
+    </div>
+    <noscript>Для расчёта включите JavaScript. Подключение к интернету не требуется.</noscript>
+    <a class="mobile" href="#estimate">К результату ↓ <b id="mini"></b></a>
+    <div class="layout">
+      <section class="inputs" aria-labelledby="inputs-title">
+        <div class="app-title">
+          <h2 id="inputs-title">Ваши данные</h2>
+          <button type="button" id="reset">Вернуть пример</button>
+        </div>
+        <fieldset>
+          <legend><span>01</span>Объём и время</legend>
+          <div class="row">
+            <label for="count">Задач в месяц<span class="error" id="count-error"></span></label>
+            <div class="control"><input type="text" inputmode="numeric" id="count" value="400" maxlength="14" autocomplete="off" aria-describedby="count-error"><span class="unit">шт.</span></div>
+          </div>
+          <div class="row">
+            <label for="before">Вручную на одну задачу, мин<span class="error" id="before-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="before" value="12" maxlength="14" autocomplete="off" aria-describedby="before-error"><span class="unit">мин</span></div>
+          </div>
+          <div class="row">
+            <label for="after">Работа с ИИ без проверки, мин<span class="error" id="after-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="after" value="2" maxlength="14" autocomplete="off" aria-describedby="after-error"><span class="unit">мин</span></div>
+          </div>
+          <div class="row">
+            <label for="review">Проверка и исправления, мин<span class="error" id="review-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="review" value="1" maxlength="14" autocomplete="off" aria-describedby="review-error"><span class="unit">мин</span></div>
+          </div>
+          <p class="small">Учитывайте только занятость человека. Если ИИ работает в фоне, время ожидания можно исключить.</p>
+        </fieldset>
+        <fieldset>
+          <legend><span>02</span>Деньги</legend>
+          <div class="row">
+            <label for="rate">Стоимость часа работы, ₽<span class="error" id="rate-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="rate" value="1000" maxlength="14" autocomplete="off" aria-describedby="rate-error"><span class="unit">₽</span></div>
+          </div>
+          <div class="row">
+            <label for="initial">Внедрение и обучение, ₽ разово<span class="error" id="initial-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="initial" value="100000" maxlength="14" autocomplete="off" aria-describedby="initial-error"><span class="unit">₽</span></div>
+          </div>
+          <div class="row">
+            <label for="monthly">Сервисы и поддержка, ₽ в месяц<span class="error" id="monthly-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="monthly" value="10000" maxlength="14" autocomplete="off" aria-describedby="monthly-error"><span class="unit">₽</span></div>
+          </div>
+          <div class="row">
+            <label for="share">Полезная доля свободного времени, %<span class="error" id="share-error"></span></label>
+            <div class="control"><input type="text" inputmode="decimal" id="share" value="100" maxlength="7" autocomplete="off" aria-describedby="share-error share-help"><span class="unit">%</span></div>
+          </div>
+          <p class="small" id="share-help">Если из двух часов только один уйдёт на оплачиваемую работу или сократит расходы, поставьте 50%. Ставка сотрудника сама по себе не уменьшится.</p>
+        </fieldset>
+      </section>
+      <section id="estimate" class="estimate" tabindex="-1" aria-labelledby="estimate-title">
+        <h2 class="label" id="estimate-title">Срок окупаемости</h2>
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <strong class="value" id="payoff"></strong>
+          <p class="note" id="meaning"></p>
+        </div>
+        <div id="details">
+          <div class="compare">
+            <div class="line"><span>Вручную за месяц</span><b id="old-hours"></b></div>
+            <div class="track" aria-hidden="true"><div id="old-bar"></div></div>
+            <div class="line"><span>С ИИ и проверкой</span><b id="new-hours"></b></div>
+            <div class="track" aria-hidden="true"><div class="after" id="new-bar"></div></div>
+          </div>
+          <dl>
+            <div><dt id="time-name">Освободится за месяц</dt><dd id="hours"></dd></div>
+            <div><dt id="worth-name">Ценность времени</dt><dd id="gross"></dd></div>
+            <div><dt>Расходы в месяц</dt><dd id="costs"></dd></div>
+            <div class="total"><dt>Эффект в месяц</dt><dd id="net"></dd></div>
+            <div><dt>Разовые расходы</dt><dd id="once"></dd></div>
+            <div class="total"><dt>Первый год с учётом запуска</dt><dd id="year"></dd></div>
+          </dl>
+          <p class="small" id="hint"></p>
+        </div>
+      </section>
+    </div>
+    <details class="explain">
+      <summary>Как проверить расчёт на своих задачах</summary>
+      <p>Возьмите несколько обычных задач и пару сложных. Замерьте полное ручное выполнение, затем повторите работу с ИИ. Включите чтение ответа, поиск ошибок и переделки. Если половину результатов проверяют по четыре минуты, средняя проверка одной задачи займёт две минуты.</p>
+      <p>Из времени вручную вычитаем работу с ИИ и проверку. Разницу умножаем на число задач и делим на 60. Стоимость освободившихся часов умножаем на полезную долю. Дополнительное рабочее время, если оно появилось, учитываем целиком.</p>
+      <p>Из ценности времени вычитаем ежемесячные расходы. Если остаток положительный, делим разовые затраты на него. Для первого года берём 12 таких месяцев и один раз вычитаем запуск. Модель предполагает постоянную нагрузку с первого месяца, без периода разгона, налогов и дисконтирования.</p>
+      <p>Все вычисления происходят на этом устройстве. Страница не сохраняет введённые значения и не передаёт их в сеть. Чтобы оставить расчёт себе, воспользуйтесь печатью в PDF в браузере.</p>
+    </details>
+  </main>
+  <footer>
+    <span>Иван Биндус · Калькулятор работает и без интернета</span>
+    <a href="https://bindus.ru/uslugi/vnedrenie-ii/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=automation_calc" rel="noreferrer noopener">Как я внедряю ИИ в рабочие процессы ↗</a>
+  </footer>
+  <script id="model">
+    'use strict';
+    const limits = {count:1000000, before:1440, after:1440, review:1440,
+      rate:100000, initial:1000000000, monthly:1000000000, share:100};
+
+    function parseField(key, text) {
+      const raw = String(text).trim();
+      const valid = key === 'count' ? /^\d+$/.test(raw) : /^\d+(?:[.,]\d{1,2})?$/.test(raw);
+      if (!valid) return null;
+      const value = Number(raw.replace(',', '.'));
+      return value <= limits[key] ? value : null;
+    }
+
+    function calculate({count, before, after, review, rate, initial, monthly, share}) {
+      const cents = n => Math.round(n * 100);
+      const manual = count * cents(before);
+      const assisted = count * (cents(after) + cents(review));
+      const hours = (manual - assisted) / 6000;
+      const effectiveHours = hours > 0 ? hours * share / 100 : hours;
+      const benefit = Math.round(effectiveHours * cents(rate));
+      const net = benefit - cents(monthly);
+      const months = net < 0 ? null : initial === 0 ? 0 : net === 0 ? null : cents(initial) / net;
+      return {oldHours: manual / 6000, newHours: assisted / 6000, hours, effectiveHours,
+        gross:benefit / 100, net:net / 100, year:(12 * net - cents(initial)) / 100, months};
+    }
+  </script>
+  <script>
+    'use strict';
+    const get = id => document.getElementById(id);
+    const write = (id, value) => { get(id).textContent = value; };
+    const fmt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits:2});
+    const number = value => fmt.format(value).replace(/-/g, '−');
+    const rub = value => number(value) + ' ₽';
+    const time = value => value > 0 && value < 0.01 ? '< 0,01 ч' : number(value) + ' ч';
+    const keys = Object.keys(limits);
+
+    function render() {
+      const values = {};
+      let bad = false;
+      for (const key of keys) {
+        const input = get(key);
+        const value = parseField(key, input.value);
+        const error = value === null;
+        bad = bad || error;
+        input.setAttribute('aria-invalid', String(error));
+        const rule = key === 'count' ? 'Целое число' : 'Число';
+        write(key+'-error', error ? rule + ' от 0 до ' + number(limits[key]) +
+          (key === 'count' ? '.' : ', до двух знаков после запятой.') : '');
+        values[key] = value;
+      }
+      get('details').hidden = bad;
+      get('payoff').classList.toggle('long', bad);
+      if (bad) {
+        write('payoff', 'Уточните данные');
+        write('meaning', 'Исправьте отмеченные поля, чтобы увидеть новый расчёт.');
+        write('mini', 'Проверьте поля');
+        return;
+      }
+      const r = calculate(values);
+      let result, reason;
+      if (r.months === null) {
+        result = 'Не окупается';
+        reason = r.net < 0 ? 'При таких условиях каждый месяц вы теряете ' + rub(-r.net) + '.' :
+          'Расходы равны ценности времени. На возврат вложений ничего не остаётся.';
+      } else if (r.months === 0) {
+        result = 'Без вложений';
+        reason = r.net === 0 ? 'Разовых затрат нет, ежемесячный эффект нулевой.' :
+          'Разовых затрат нет. Эффект за первый месяц составит ' + rub(r.net) + '.';
+      } else {
+        result = r.months < 0.01 ? '< 0,01 мес.' : number(r.months) + ' мес.';
+        reason = 'Затраты на запуск составят ' + rub(values.initial) +
+          '. Каждый месяц на их возмещение останется ' + rub(r.net) + '.';
+      }
+      get('payoff').classList.toggle('long', result.length > 11);
+      write('payoff', result);
+      write('mini', result);
+      write('meaning', reason);
+      write('old-hours', time(r.oldHours));
+      write('new-hours', time(r.newHours));
+      const width = Math.max(r.oldHours, r.newHours) || 1;
+      get('old-bar').style.width = r.oldHours / width * 100 + '%';
+      get('new-bar').style.width = r.newHours / width * 100 + '%';
+      write('time-name', r.hours < 0 ? 'Дополнительная работа в месяц' : 'Освободится за месяц');
+      write('hours', time(Math.abs(r.hours)));
+      write('worth-name', r.hours < 0 ? 'Потери времени в деньгах' : 'Ценность полезных часов');
+      write('gross', rub(r.gross));
+      write('costs', rub(values.monthly));
+      write('once', rub(values.initial));
+      write('net', rub(r.net));
+      write('year', rub(r.year));
+      let hint = 'Из свободного времени в расчёт вошло ' + time(r.effectiveHours) + ' в месяц. Проверьте, можно ли действительно использовать эти часы.';
+      if (values.count === 0) hint = 'Без задач нет экономии времени. Фиксированные расходы сохраняются.';
+      else if (r.hours < 0) hint = 'С проверкой времени уходит больше. Все дополнительные часы учтены по полной ставке.';
+      else if (r.hours === 0) hint = 'Проверка и работа с ИИ занимают столько же времени, сколько ручное выполнение.';
+      else if (values.share === 0) hint = 'Задачи выполняются быстрее, но денежная ценность свободного времени в этой оценке равна нулю.';
+      write('hint', hint);
+    }
+    for (const key of keys) get(key).addEventListener('input', render);
+    get('reset').addEventListener('click', () => {
+      for (const key of keys) get(key).value = get(key).defaultValue;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
